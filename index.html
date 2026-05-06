@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}LocalMart — Discover Services Near You{% endblock %}
+{% block content %}
+<div class="hero">
+    <div class="hero-glow"></div>
+    <h1>Everything you need,<br><span class="gradient">right around you.</span></h1>
+    <p>Discover groceries, food, repair services, laundry, and more from verified local vendors — delivered to your doorstep.</p>
+    <div class="search-bar" id="hero-search">
+        <input type="text" id="search-input" placeholder="Search for products, services, or vendors..." autocomplete="off">
+        <button onclick="doSearch()">🔍 Search</button>
+    </div>
+    <div id="location-status" style="margin-top:14px;font-size:.85rem;color:var(--text-muted)"></div>
+</div>
+
+<div class="container">
+    <h2 style="margin-bottom:20px;font-size:1.4rem">Browse Categories</h2>
+    <div class="grid grid-4" id="category-grid">
+        {% for cat in categories %}
+        <a href="/search?category={{ cat.slug }}" class="card category-card" style="border-left:3px solid {{ cat.color }}">
+            <div class="cat-icon">{{ cat.icon }}</div>
+            <div class="cat-name">{{ cat.name }}</div>
+        </a>
+        {% endfor %}
+    </div>
+
+    <div style="margin-top:50px">
+        <div class="flex-between" style="margin-bottom:20px">
+            <h2 style="font-size:1.4rem">🏪 Nearby Vendors</h2>
+            <span id="vendor-count" class="badge badge-primary"></span>
+        </div>
+        <div id="vendors-loading" class="spinner"></div>
+        <div class="grid grid-2" id="vendor-list" style="display:none"></div>
+        <div id="vendors-empty" class="empty-state" style="display:none">
+            <div class="empty-icon">📍</div>
+            <p>Enable location to discover vendors near you</p>
+            <button class="btn btn-primary" style="margin-top:16px" onclick="requestLocation()">Enable Location</button>
+        </div>
+    </div>
+</div>
+
+<script src="/static/js/customer.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    requestLocation();
+    document.getElementById('search-input').addEventListener('keydown', e => {
+        if (e.key === 'Enter') doSearch();
+    });
+});
+function doSearch() {
+    const q = document.getElementById('search-input').value.trim();
+    if (q) window.location.href = '/search?q=' + encodeURIComponent(q);
+}
+</script>
+{% endblock %}

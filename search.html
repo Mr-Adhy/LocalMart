@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}Search — LocalMart{% endblock %}
+{% block content %}
+<div class="container">
+    <div class="search-bar" style="margin-bottom:30px">
+        <input type="text" id="search-input" placeholder="Search products, services, vendors..." value="{{ query }}" autocomplete="off">
+        <button onclick="doSearch()">🔍 Search</button>
+    </div>
+
+    <div class="flex-between flex-wrap" style="margin-bottom:20px">
+        <div class="flex flex-wrap">
+            <a href="/search" class="btn btn-sm {% if not category %}btn-primary{% else %}btn-secondary{% endif %}">All</a>
+            {% for cat in categories %}
+            <a href="/search?category={{ cat.slug }}{% if query %}&q={{ query }}{% endif %}" class="btn btn-sm {% if category == cat.slug %}btn-primary{% else %}btn-secondary{% endif %}">{{ cat.icon }} {{ cat.name }}</a>
+            {% endfor %}
+        </div>
+        <span id="result-count" class="badge badge-muted"></span>
+    </div>
+
+    <div id="search-loading" class="spinner" style="display:none"></div>
+    <div class="grid grid-2" id="vendor-list"></div>
+    <div id="product-results" style="margin-top:30px"></div>
+    <div id="search-empty" class="empty-state" style="display:none">
+        <div class="empty-icon">🔍</div>
+        <p>No results found. Try a different search term.</p>
+    </div>
+</div>
+
+<script src="/static/js/customer.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    const q = '{{ query }}';
+    const cat = '{{ category }}';
+    requestLocation(false);
+    if (q || cat) {
+        setTimeout(() => searchVendors(q, cat), 500);
+    } else {
+        requestLocation();
+    }
+    document.getElementById('search-input').addEventListener('keydown', e => {
+        if (e.key === 'Enter') doSearch();
+    });
+});
+function doSearch() {
+    const q = document.getElementById('search-input').value.trim();
+    window.location.href = '/search?q=' + encodeURIComponent(q);
+}
+</script>
+{% endblock %}

@@ -1,0 +1,117 @@
+{% extends "base.html" %}
+{% block title %}{{ vendor.store_name }} — LocalMart{% endblock %}
+{% block content %}
+<div class="container">
+    <div class="card-glass fade-in" style="margin-bottom:30px">
+        <div class="flex-between flex-wrap">
+            <div class="flex">
+                <div style="width:72px;height:72px;border-radius:var(--radius-md);background:var(--gradient-1);display:flex;align-items:center;justify-content:center;font-size:2rem;flex-shrink:0">
+                    {{ vendor.category_icon or '🏪' }}
+                </div>
+                <div>
+                    <h1 style="font-size:1.6rem;font-weight:800;margin-bottom:4px">{{ vendor.store_name }}</h1>
+                    <p style="color:var(--text-secondary);font-size:.9rem">{{ vendor.description }}</p>
+                    <div class="flex" style="margin-top:8px;gap:14px;font-size:.85rem;color:var(--text-muted)">
+                        <span>📍 {{ vendor.address or 'N/A' }}</span>
+                        <span>⭐ {{ vendor.rating or '0.0' }}</span>
+                        <span>📦 {{ vendor.total_orders or 0 }} orders</span>
+                    </div>
+                </div>
+            </div>
+            <div>
+                {% if vendor.is_open %}
+                <span class="badge badge-success">● Open Now</span>
+                {% else %}
+                <span class="badge badge-danger">● Closed</span>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <div class="flex-between" style="margin-bottom:16px">
+        <h2 style="font-size:1.2rem">Products & Services</h2>
+        <span id="product-count" class="badge badge-muted"></span>
+    </div>
+
+    <div id="products-loading" class="spinner"></div>
+    <div class="card" id="product-list" style="display:none;padding:0"></div>
+
+    <!-- Order Summary Sidebar -->
+    <div id="order-panel" style="display:none;position:fixed;bottom:0;left:0;right:0;background:var(--bg-secondary);border-top:1px solid var(--border);padding:16px 20px;z-index:50;animation:slideDown .3s ease">
+        <div class="container">
+            <div class="flex-between">
+                <div>
+                    <span id="cart-count" style="font-weight:700">0 items</span>
+                    <span style="color:var(--text-muted);margin:0 8px">·</span>
+                    <span id="cart-total" style="font-weight:700;color:var(--accent)">₹0</span>
+                </div>
+                <div class="flex">
+                    <button class="btn btn-secondary btn-sm" onclick="clearCart()">Clear</button>
+                    <button class="btn btn-primary" onclick="placeOrder()">Place Order</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="/static/js/customer.js"></script>
+<script>
+const VENDOR_ID = {{ vendor.id }};
+let cart = {};
+
+document.addEventListener('DOMContentLoaded', () => loadProducts(VENDOR_ID));
+
+function addToCart(productId, name, price) {
+    if (!cart[productId]) cart[productId] = { name, price, qty: 0 };
+    cart[productId].qty++;
+    updateCartUI();
+}
+function removeFromCart(productId) {
+    if (cart[productId]) {
+        cart[productId].qty--;
+        if (cart[productId].qty <= 0) delete cart[productId];
+    }
+    updateCartUI();
+}
+function clearCart() { cart = {}; updateCartUI(); }
+function updateCartUI() {
+    const items = Object.values(cart);
+    const count = items.reduce((s, i) => s + i.qty, 0);
+    const total = items.reduce((s, i) => s + i.price * i.qty, 0);
+    document.getElementById('order-panel').style.display = count > 0 ? 'block' : 'none';
+    document.getElementById('cart-count').textContent = count + ' item' + (count !== 1 ? 's' : '');
+    document.getElementById('cart-total').textContent = '₹' + total.toFixed(2);
+    // Update qty displays
+    document.querySelectorAll('.qty-display').forEach(el => {
+        const pid = el.dataset.pid;
+        el.textContent = cart[pid] ? cart[pid].qty : 0;
+    });
+}
+function placeOrder() {
+    const items = Object.entries(cart).map(([pid, item]) => ({
+        product_id: parseInt(pid), quantity: item.qty
+    }));
+    if (!items.length) return;
+    fetch('/api/orders', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+            vendor_id: VENDOR_ID, items,
+            lat: window._userLat, lng: window._userLng,
+            delivery_address: 'Current Location'
+        })
+    })
+    .then(r => r.json())
+    .then(d => {
+        if (d.success) {
+            showToast('Order placed! Total: ₹' + d.total.toFixed(2), 'success');
+            clearCart();
+            loadProducts(VENDOR_ID);
+        } else {
+            showToast(d.error || 'Order failed', 'danger');
+        }
+    })
+    .catch(() => showToast('Network error', 'danger'));
+}
+</script>
+{% endblock %}

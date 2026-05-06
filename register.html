@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+{% block title %}Register — LocalMart{% endblock %}
+{% block content %}
+<div class="container">
+    <div class="form-card fade-in" style="max-width:540px">
+        <h2>Create Account</h2>
+        <p class="subtitle">Join LocalMart as a customer or vendor</p>
+        <form method="POST" action="/auth/register" id="registerForm">
+            <div class="form-group">
+                <label>I want to</label>
+                <div style="display:flex;gap:10px">
+                    <label class="card" style="flex:1;text-align:center;cursor:pointer;padding:16px" id="role-customer-card">
+                        <input type="radio" name="role" value="customer" checked style="display:none">
+                        <div style="font-size:1.5rem;margin-bottom:4px">👤</div>
+                        <div style="font-weight:600;font-size:.9rem">Shop</div>
+                    </label>
+                    <label class="card" style="flex:1;text-align:center;cursor:pointer;padding:16px" id="role-vendor-card">
+                        <input type="radio" name="role" value="vendor" style="display:none">
+                        <div style="font-size:1.5rem;margin-bottom:4px">🏪</div>
+                        <div style="font-weight:600;font-size:.9rem">Sell</div>
+                    </label>
+                </div>
+            </div>
+            <div class="form-group">
+                <label for="full_name">Full Name</label>
+                <input type="text" id="full_name" name="full_name" class="form-control" placeholder="John Doe" required>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="reg_email">Email</label>
+                    <input type="email" id="reg_email" name="email" class="form-control" placeholder="you@example.com" required>
+                </div>
+                <div class="form-group">
+                    <label for="phone">Phone</label>
+                    <input type="tel" id="phone" name="phone" class="form-control" placeholder="9876543210">
+                </div>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="reg_password">Password</label>
+                    <input type="password" id="reg_password" name="password" class="form-control" placeholder="Min 6 chars" required minlength="6">
+                </div>
+                <div class="form-group">
+                    <label for="confirm_password">Confirm</label>
+                    <input type="password" id="confirm_password" name="confirm_password" class="form-control" placeholder="Re-enter" required>
+                </div>
+            </div>
+            <div id="vendor-fields" style="display:none">
+                <div class="form-group">
+                    <label for="store_name">Store Name</label>
+                    <input type="text" id="store_name" name="store_name" class="form-control" placeholder="My Amazing Store">
+                </div>
+                <div class="form-group">
+                    <label for="category_id">Category</label>
+                    <select id="category_id" name="category_id" class="form-control">
+                        <option value="">Select a category</option>
+                    </select>
+                </div>
+            </div>
+            <button type="submit" class="btn btn-primary btn-lg" style="width:100%;margin-top:8px">Create Account</button>
+        </form>
+        <p style="text-align:center;margin-top:20px;color:var(--text-muted);font-size:.9rem">
+            Already have an account? <a href="/auth/login">Sign in</a>
+        </p>
+    </div>
+</div>
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    const radios = document.querySelectorAll('input[name="role"]');
+    const vendorFields = document.getElementById('vendor-fields');
+    const cards = [document.getElementById('role-customer-card'), document.getElementById('role-vendor-card')];
+    radios.forEach((r, i) => {
+        r.addEventListener('change', () => {
+            vendorFields.style.display = r.value === 'vendor' ? 'block' : 'none';
+            cards.forEach(c => c.style.borderColor = 'var(--border)');
+            cards[i].style.borderColor = 'var(--accent)';
+        });
+    });
+    cards[0].style.borderColor = 'var(--accent)';
+    // Load categories
+    fetch('/api/categories').then(r=>r.json()).then(d => {
+        const sel = document.getElementById('category_id');
+        d.categories.forEach(c => {
+            sel.innerHTML += `<option value="${c.id}">${c.icon} ${c.name}</option>`;
+        });
+    });
+});
+</script>
+{% endblock %}

@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}Vendor Dashboard — LocalMart{% endblock %}
+{% block content %}
+<div class="container">
+    <div class="flex-between" style="margin-bottom:24px">
+        <div>
+            <h1 style="font-size:1.6rem">{{ vendor.store_name }}</h1>
+            <p style="color:var(--text-muted);font-size:.9rem">
+                Status: <span class="badge badge-{% if vendor.status=='approved' %}success{% elif vendor.status=='pending' %}warning{% else %}danger{% endif %}">{{ vendor.status|title }}</span>
+                {% if vendor.is_open %}<span class="badge badge-success" style="margin-left:6px">● Open</span>{% else %}<span class="badge badge-danger" style="margin-left:6px">● Closed</span>{% endif %}
+            </p>
+        </div>
+        <button class="btn {% if vendor.is_open %}btn-danger{% else %}btn-success{% endif %} btn-sm" onclick="toggleStore()">
+            {% if vendor.is_open %}Close Store{% else %}Open Store{% endif %}
+        </button>
+    </div>
+
+    <div class="grid grid-3" style="margin-bottom:30px">
+        <div class="card stat-card"><div class="stat-icon">📦</div><div class="stat-value">{{ stats.total_orders }}</div><div class="stat-label">Total Orders</div></div>
+        <div class="card stat-card"><div class="stat-icon">📋</div><div class="stat-value">{{ stats.orders_today }}</div><div class="stat-label">Today</div></div>
+        <div class="card stat-card"><div class="stat-icon">💰</div><div class="stat-value">₹{{ "%.0f"|format(stats.revenue) }}</div><div class="stat-label">Revenue</div></div>
+        <div class="card stat-card"><div class="stat-icon">🛍️</div><div class="stat-value">{{ stats.active_products }}</div><div class="stat-label">Products</div></div>
+        <div class="card stat-card"><div class="stat-icon">⚠️</div><div class="stat-value" style="-webkit-text-fill-color:var(--warning)">{{ stats.low_stock }}</div><div class="stat-label">Low Stock</div></div>
+        <div class="card stat-card"><div class="stat-icon">⏳</div><div class="stat-value" style="-webkit-text-fill-color:var(--info)">{{ stats.pending_orders }}</div><div class="stat-label">Pending</div></div>
+    </div>
+
+    <div class="card">
+        <div class="card-header"><h3 class="card-title">Recent Orders</h3><a href="/vendor/orders" class="btn btn-ghost btn-sm">View All →</a></div>
+        {% if recent_orders %}
+        <div class="table-wrap">
+            <table>
+                <thead><tr><th>#</th><th>Customer</th><th>Amount</th><th>Status</th><th>Date</th></tr></thead>
+                <tbody>
+                {% for o in recent_orders %}
+                <tr>
+                    <td><strong>{{ o.id }}</strong></td>
+                    <td>{{ o.customer_name }}</td>
+                    <td>₹{{ "%.2f"|format(o.total_amount) }}</td>
+                    <td><span class="badge badge-{% if o.status=='completed' %}success{% elif o.status=='cancelled' %}danger{% elif o.status=='pending' %}warning{% else %}info{% endif %}">{{ o.status|replace('_',' ')|title }}</span></td>
+                    <td style="font-size:.85rem;color:var(--text-muted)">{{ o.created_at[:16] }}</td>
+                </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty-state" style="padding:30px"><p>No orders yet</p></div>
+        {% endif %}
+    </div>
+</div>
+<script>
+function toggleStore() {
+    fetch('/vendor/toggle-open', {method:'POST',headers:{'Content-Type':'application/json'}})
+    .then(r=>r.json()).then(d => { if(d.success) location.reload(); });
+}
+</script>
+{% endblock %}

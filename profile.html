@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block title %}Store Profile — LocalMart{% endblock %}
+{% block content %}
+<div class="container" style="max-width:700px">
+    <h1 style="font-size:1.6rem;margin-bottom:24px">🏪 Store Profile</h1>
+    <div class="card">
+        <div class="form-group"><label>Store Name</label><input type="text" id="pf-name" class="form-control" value="{{ vendor.store_name if vendor else '' }}"></div>
+        <div class="form-group"><label>Description</label><textarea id="pf-desc" class="form-control" rows="3">{{ vendor.description if vendor else '' }}</textarea></div>
+        <div class="form-group"><label>Category</label>
+            <select id="pf-category" class="form-control">
+                <option value="">Select category</option>
+                {% for c in categories %}
+                <option value="{{ c.id }}" {% if vendor and vendor.category_id == c.id %}selected{% endif %}>{{ c.icon }} {{ c.name }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="form-group"><label>Address</label><input type="text" id="pf-address" class="form-control" value="{{ vendor.address if vendor else '' }}"></div>
+        <div class="form-row">
+            <div class="form-group"><label>Latitude</label><input type="number" id="pf-lat" class="form-control" step="any" value="{{ vendor.latitude if vendor else '' }}"></div>
+            <div class="form-group"><label>Longitude</label><input type="number" id="pf-lng" class="form-control" step="any" value="{{ vendor.longitude if vendor else '' }}"></div>
+        </div>
+        <button class="btn btn-secondary btn-sm" onclick="getMyLocation()" style="margin-bottom:16px">📍 Use My Location</button>
+        <div class="form-group"><label>Phone</label><input type="tel" id="pf-phone" class="form-control" value="{{ vendor.phone if vendor else '' }}"></div>
+        <div class="form-row">
+            <div class="form-group"><label>Opening Time</label><input type="time" id="pf-open" class="form-control" value="{{ vendor.opening_time|string|truncate(5, True, '') if vendor else '09:00' }}"></div>
+            <div class="form-group"><label>Closing Time</label><input type="time" id="pf-close" class="form-control" value="{{ vendor.closing_time|string|truncate(5, True, '') if vendor else '21:00' }}"></div>
+        </div>
+        <div class="form-group"><label>Service Radius (km)</label><input type="number" id="pf-radius" class="form-control" value="{{ vendor.service_radius_km if vendor else 5 }}" min="1" max="50"></div>
+        <button class="btn btn-primary btn-lg" style="width:100%;margin-top:12px" onclick="saveProfile()">Save Profile</button>
+    </div>
+</div>
+<script src="/static/js/app.js"></script>
+<script>
+function getMyLocation() {
+    navigator.geolocation.getCurrentPosition(p => {
+        document.getElementById('pf-lat').value = p.coords.latitude.toFixed(8);
+        document.getElementById('pf-lng').value = p.coords.longitude.toFixed(8);
+        showToast('Location captured!','success');
+    }, () => showToast('Location denied','warning'));
+}
+function saveProfile() {
+    const data = {
+        store_name: document.getElementById('pf-name').value,
+        description: document.getElementById('pf-desc').value,
+        category_id: document.getElementById('pf-category').value || null,
+        address: document.getElementById('pf-address').value,
+        latitude: parseFloat(document.getElementById('pf-lat').value) || null,
+        longitude: parseFloat(document.getElementById('pf-lng').value) || null,
+        phone: document.getElementById('pf-phone').value,
+        opening_time: document.getElementById('pf-open').value,
+        closing_time: document.getElementById('pf-close').value,
+        service_radius_km: parseFloat(document.getElementById('pf-radius').value) || 5
+    };
+    fetch('/vendor/profile', {
+        method:'PUT', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify(data)
+    }).then(r=>r.json()).then(d => {
+        if(d.success) showToast('Profile saved!','success');
+        else showToast(d.error||'Failed','danger');
+    });
+}
+</script>
+{% endblock %}

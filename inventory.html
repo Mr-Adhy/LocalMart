@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+{% block title %}Inventory — LocalMart{% endblock %}
+{% block content %}
+<div class="container">
+    <div class="flex-between" style="margin-bottom:24px">
+        <h1 style="font-size:1.6rem">📦 Inventory Management</h1>
+        <button class="btn btn-primary" onclick="showAddModal()">+ Add Product</button>
+    </div>
+
+    <div class="card" style="padding:0">
+        <div class="table-wrap">
+            <table id="inventory-table">
+                <thead><tr><th>Product</th><th>Price (₹)</th><th>Stock</th><th>Status</th><th>Active</th><th>Actions</th></tr></thead>
+                <tbody>
+                {% for p in products %}
+                <tr id="row-{{ p.id }}">
+                    <td><strong>{{ p.name }}</strong><br><span style="font-size:.8rem;color:var(--text-muted)">{{ p.description[:60] if p.description else '' }}</span></td>
+                    <td><input type="number" class="inline-edit" value="{{ p.price }}" min="0" step="0.5" onchange="updateField({{ p.id }},'price',this.value)"></td>
+                    <td><input type="number" class="inline-edit" value="{{ p.stock_quantity or 0 }}" min="0" onchange="updateField({{ p.id }},'stock_quantity',this.value)"></td>
+                    <td><span class="prod-stock"><span class="stock-dot {{ p.stock_status or 'out_of_stock' }}"></span>{{ (p.stock_status or 'out_of_stock')|replace('_',' ')|title }}</span></td>
+                    <td>
+                        <label class="toggle"><input type="checkbox" {% if p.is_active %}checked{% endif %} onchange="updateField({{ p.id }},'is_active',this.checked)"><span class="slider"></span></label>
+                    </td>
+                    <td><button class="btn btn-danger btn-sm btn-icon" onclick="deleteProduct({{ p.id }})" title="Delete">🗑</button></td>
+                </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% if not products %}
+        <div class="empty-state"><div class="empty-icon">📦</div><p>No products yet. Add your first product!</p></div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Add Product Modal -->
+<div class="modal-overlay" id="add-modal">
+    <div class="modal">
+        <h3>Add New Product</h3>
+        <div class="form-group"><label>Product Name</label><input type="text" id="new-name" class="form-control" placeholder="e.g. Fresh Milk 1L"></div>
+        <div class="form-group"><label>Description</label><input type="text" id="new-desc" class="form-control" placeholder="Brief description"></div>
+        <div class="form-row">
+            <div class="form-group"><label>Price (₹)</label><input type="number" id="new-price" class="form-control" min="0" step="0.5" placeholder="0.00"></div>
+            <div class="form-group"><label>Unit</label><input type="text" id="new-unit" class="form-control" value="piece" placeholder="piece, kg, litre"></div>
+        </div>
+        <div class="form-group"><label>Initial Stock</label><input type="number" id="new-stock" class="form-control" min="0" value="10"></div>
+        <div class="modal-actions">
+            <button class="btn btn-secondary" onclick="hideAddModal()">Cancel</button>
+            <button class="btn btn-primary" onclick="addProduct()">Add Product</button>
+        </div>
+    </div>
+</div>
+
+<script src="/static/js/app.js"></script>
+<script>
+function updateField(pid, field, val) {
+    const body = {};
+    body[field] = field === 'is_active' ? !!val : val;
+    fetch(`/api/inventory/${pid}`, {
+        method:'PUT', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify(body)
+    }).then(r=>r.json()).then(d => {
+        if(d.success) showToast('Updated!','success');
+        else showToast(d.error||'Failed','danger');
+    });
+}
+function deleteProduct(pid) {
+    if(!confirm('Delete this product?')) return;
+    fetch(`/vendor/products/${pid}`, {method:'DELETE'})
+    .then(r=>r.json()).then(d => {
+        if(d.success) { document.getElementById('row-'+pid).remove(); showToast('Deleted','success'); }
+        else showToast(d.error||'Failed','danger');
+    });
+}
+function showAddModal() { document.getElementById('add-modal').classList.add('active'); }
+function hideAddModal() { document.getElementById('add-modal').classList.remove('active'); }
+function addProduct() {
+    const data = {
+        name: document.getElementById('new-name').value,
+        description: document.getElementById('new-desc').value,
+        price: parseFloat(document.getElementById('new-price').value),
+        unit: document.getElementById('new-unit').value,
+        stock_quantity: parseInt(document.getElementById('new-stock').value)
+    };
+    if (!data.name || !data.price) { showToast('Name and price required','warning'); return; }
+    fetch('/vendor/products', {
+        method:'POST', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify(data)
+    }).then(r=>r.json()).then(d => {
+        if(d.success) { showToast('Product added!','success'); location.reload(); }
+        else showToast(d.error||'Failed','danger');
+    });
+}
+</script>
+{% endblock %}

@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}Orders — LocalMart Vendor{% endblock %}
+{% block content %}
+<div class="container">
+    <h1 style="font-size:1.6rem;margin-bottom:24px">📋 Order Management</h1>
+    {% if orders %}
+    <div class="card" style="padding:0">
+        <div class="table-wrap">
+            <table>
+                <thead><tr><th>#</th><th>Customer</th><th>Phone</th><th>Amount</th><th>Status</th><th>Date</th><th>Actions</th></tr></thead>
+                <tbody>
+                {% for o in orders %}
+                <tr>
+                    <td><strong>{{ o.id }}</strong></td>
+                    <td>{{ o.customer_name }}</td>
+                    <td style="font-size:.85rem">{{ o.customer_phone or '-' }}</td>
+                    <td style="font-weight:600">₹{{ "%.2f"|format(o.total_amount) }}</td>
+                    <td><span class="badge badge-{% if o.status=='completed' %}success{% elif o.status=='cancelled' %}danger{% elif o.status=='pending' %}warning{% else %}info{% endif %}">{{ o.status|replace('_',' ')|title }}</span></td>
+                    <td style="font-size:.85rem;color:var(--text-muted)">{{ o.created_at[:16] }}</td>
+                    <td>
+                        <div class="flex" style="gap:4px">
+                        {% if o.status == 'pending' %}
+                            <button class="btn btn-success btn-sm" onclick="updateOrder({{ o.id }},'confirmed')">Confirm</button>
+                            <button class="btn btn-danger btn-sm" onclick="updateOrder({{ o.id }},'cancelled')">Reject</button>
+                        {% elif o.status == 'confirmed' %}
+                            <button class="btn btn-primary btn-sm" onclick="updateOrder({{ o.id }},'in_progress')">Start</button>
+                        {% elif o.status == 'in_progress' %}
+                            <button class="btn btn-success btn-sm" onclick="updateOrder({{ o.id }},'completed')">Complete</button>
+                        {% endif %}
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    {% else %}
+    <div class="empty-state"><div class="empty-icon">📋</div><p>No orders yet</p></div>
+    {% endif %}
+</div>
+<script>
+function updateOrder(id, status) {
+    fetch(`/api/orders/${id}/status`, {
+        method:'PUT', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({status})
+    }).then(r=>r.json()).then(d => {
+        if(d.success) location.reload();
+        else alert(d.error);
+    });
+}
+</script>
+{% endblock %}

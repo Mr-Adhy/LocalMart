@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}Login — LocalMart{% endblock %}
+{% block content %}
+<div class="container">
+    <div class="form-card fade-in">
+        <h2>Welcome Back</h2>
+        <p class="subtitle">Sign in to your LocalMart account</p>
+        <form method="POST" action="/auth/login" id="loginForm">
+            <div class="form-group">
+                <label for="email">Email Address</label>
+                <input type="email" id="email" name="email" class="form-control" placeholder="you@example.com" required>
+            </div>
+            <div class="form-group">
+                <label for="password">Password</label>
+                <input type="password" id="password" name="password" class="form-control" placeholder="••••••••" required>
+            </div>
+            <button type="submit" class="btn btn-primary btn-lg" style="width:100%;margin-top:8px">Sign In</button>
+        </form>
+        <p style="text-align:center;margin-top:20px;color:var(--text-muted);font-size:.9rem">
+            Don't have an account? <a href="/auth/register">Create one</a>
+        </p>
+        <div style="margin-top:24px;padding-top:20px;border-top:1px solid var(--border)">
+            <p style="font-size:.8rem;color:var(--text-muted);text-align:center;margin-bottom:10px">Demo Accounts</p>
+            <div style="display:flex;flex-direction:column;gap:6px;font-size:.8rem;color:var(--text-secondary)">
+                <div class="flex-between"><span>👤 Customer</span><code style="color:var(--accent)">customer@demo.com / customer123</code></div>
+                <div class="flex-between"><span>🏪 Vendor</span><code style="color:var(--accent)">freshmart@demo.com / vendor123</code></div>
+                <div class="flex-between"><span>⚙️ Admin</span><code style="color:var(--accent)">admin@localmart.com / admin123</code></div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

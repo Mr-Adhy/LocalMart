@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="LocalMart — Discover nearby vendors, services, and products in your area.">
+    <title>{% block title %}LocalMart{% endblock %}</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+    {% block head %}{% endblock %}
+</head>
+<body>
+    <nav class="navbar">
+        <a href="/" class="logo"><span>🏪</span> LocalMart</a>
+        <div class="nav-links">
+            {% if session.get('user_id') %}
+                {% if user_role == 'customer' %}
+                    <a href="/" class="{% if request.endpoint == 'customer.index' %}active{% endif %}">Home</a>
+                    <a href="/search" class="{% if request.endpoint == 'customer.search' %}active{% endif %}">Search</a>
+                    <a href="/orders" class="{% if request.endpoint == 'customer.orders' %}active{% endif %}">My Orders</a>
+                {% elif user_role == 'vendor' %}
+                    <a href="/vendor/dashboard" class="{% if 'dashboard' in request.endpoint|default('') %}active{% endif %}">Dashboard</a>
+                    <a href="/vendor/inventory" class="{% if 'inventory' in request.endpoint|default('') %}active{% endif %}">Inventory</a>
+                    <a href="/vendor/orders" class="{% if 'vendor.orders' == request.endpoint %}active{% endif %}">Orders</a>
+                    <a href="/vendor/profile" class="{% if 'profile' in request.endpoint|default('') %}active{% endif %}">Profile</a>
+                {% elif user_role == 'admin' %}
+                    <a href="/admin/dashboard" class="{% if 'admin.dashboard' == request.endpoint %}active{% endif %}">Dashboard</a>
+                    <a href="/admin/vendors" class="{% if 'admin.vendors' == request.endpoint %}active{% endif %}">Vendors</a>
+                    <a href="/admin/orders" class="{% if 'admin.orders' == request.endpoint %}active{% endif %}">Orders</a>
+                    <a href="/admin/categories" class="{% if 'admin.categories' == request.endpoint %}active{% endif %}">Categories</a>
+                {% endif %}
+                <div class="nav-user">
+                    <div class="avatar">{{ user_name[0]|upper if user_name else 'U' }}</div>
+                    <span>{{ user_name or 'User' }}</span>
+                </div>
+                <a href="/auth/logout" class="btn btn-ghost btn-sm">Logout</a>
+            {% else %}
+                <a href="/auth/login" class="btn btn-ghost btn-sm">Login</a>
+                <a href="/auth/register" class="btn btn-primary btn-sm">Sign Up</a>
+            {% endif %}
+        </div>
+    </nav>
+
+    <div id="toast-container" class="toast-container"></div>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+        <div class="container" style="margin-top:16px">
+        {% for category, message in messages %}
+            <div class="alert alert-{{ category }}">{{ message }}</div>
+        {% endfor %}
+        </div>
+    {% endif %}
+    {% endwith %}
+
+    <main class="page-wrapper">
+        {% block content %}{% endblock %}
+    </main>
+
+    <script src="/static/js/app.js"></script>
+    {% block scripts %}{% endblock %}
+</body>
+</html>

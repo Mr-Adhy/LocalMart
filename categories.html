@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block title %}Categories — LocalMart Admin{% endblock %}
+{% block content %}
+<div class="container" style="max-width:800px">
+    <div class="flex-between" style="margin-bottom:24px">
+        <h1 style="font-size:1.6rem">📂 Category Management</h1>
+        <button class="btn btn-primary" onclick="showAddCat()">+ Add Category</button>
+    </div>
+    <div class="card" style="padding:0">
+        <div class="table-wrap">
+            <table>
+                <thead><tr><th>Icon</th><th>Name</th><th>Color</th><th>Active</th><th>Actions</th></tr></thead>
+                <tbody>
+                {% for c in categories %}
+                <tr id="cat-{{ c.id }}">
+                    <td style="font-size:1.5rem">{{ c.icon }}</td>
+                    <td><strong>{{ c.name }}</strong><br><span style="font-size:.8rem;color:var(--text-muted)">{{ c.slug }}</span></td>
+                    <td><span style="display:inline-block;width:24px;height:24px;border-radius:6px;background:{{ c.color }}"></span></td>
+                    <td>{% if c.is_active %}<span class="badge badge-success">Active</span>{% else %}<span class="badge badge-muted">Inactive</span>{% endif %}</td>
+                    <td><button class="btn btn-danger btn-sm btn-icon" onclick="deleteCat({{ c.id }})" title="Delete">🗑</button></td>
+                </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<div class="modal-overlay" id="add-cat-modal">
+    <div class="modal">
+        <h3>Add Category</h3>
+        <div class="form-group"><label>Name</label><input type="text" id="cat-name" class="form-control" placeholder="e.g. Groceries"></div>
+        <div class="form-group"><label>Description</label><input type="text" id="cat-desc" class="form-control" placeholder="Brief description"></div>
+        <div class="form-row">
+            <div class="form-group"><label>Icon (emoji)</label><input type="text" id="cat-icon" class="form-control" value="📦"></div>
+            <div class="form-group"><label>Color</label><input type="color" id="cat-color" class="form-control" value="#6366f1" style="height:44px;padding:4px"></div>
+        </div>
+        <div class="modal-actions">
+            <button class="btn btn-secondary" onclick="hideCatModal()">Cancel</button>
+            <button class="btn btn-primary" onclick="addCategory()">Add</button>
+        </div>
+    </div>
+</div>
+
+<script src="/static/js/app.js"></script>
+<script>
+function showAddCat(){document.getElementById('add-cat-modal').classList.add('active')}
+function hideCatModal(){document.getElementById('add-cat-modal').classList.remove('active')}
+function addCategory(){
+    const data={name:document.getElementById('cat-name').value,description:document.getElementById('cat-desc').value,icon:document.getElementById('cat-icon').value,color:document.getElementById('cat-color').value};
+    if(!data.name){showToast('Name required','warning');return}
+    fetch('/api/admin/categories',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)})
+    .then(r=>r.json()).then(d=>{if(d.success){showToast('Added!','success');location.reload()}else showToast(d.error,'danger')});
+}
+function deleteCat(id){
+    if(!confirm('Delete this category?'))return;
+    fetch(`/api/admin/categories/${id}`,{method:'DELETE'}).then(r=>r.json()).then(d=>{if(d.success){document.getElementById('cat-'+id).remove();showToast('Deleted','success')}});
+}
+</script>
+{% endblock %}
